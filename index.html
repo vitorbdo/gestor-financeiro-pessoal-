@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aura Finance | Premium</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #818cf8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body { 
+            background-color: var(--bg); 
+            color: var(--text); 
+            padding: 10px;
+            line-height: 1.5;
+        }
+
+        .container { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 15px; }
+
+        /* HEADER */
+        header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 15px; background: white; border-radius: 18px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+        .logo-box { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--primary); font-size: 1.2rem; }
+
+        /* CARDS DE SALDO */
+        .balance-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        @media (min-width: 600px) { .balance-grid { grid-template-columns: 1fr 1fr; } }
+
+        .card { 
+            background: var(--card); 
+            padding: 20px; 
+            border-radius: 24px; 
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.06);
+            border: 1px solid rgba(255,255,255,0.7);
+        }
+
+        .main-balance { 
+            background: linear-gradient(135deg, var(--primary), var(--primary-light)); 
+            color: white; 
+            grid-column: span 1;
+        }
+        @media (min-width: 600px) { .main-balance { grid-column: span 2; } }
+
+        /* FORMULÁRIO */
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        input, select {
+            width: 100%; padding: 12px; border-radius: 14px; border: 1px solid #e2e8f0;
+            background: #f1f5f9; font-size: 1rem; color: var(--text); outline: none;
+        }
+        input:focus { border-color: var(--primary); background: white; }
+
+        .btn-add {
+            width: 100%; padding: 14px; margin-top: 10px; border-radius: 14px; border: none;
+            background: var(--primary); color: white; font-weight: 700; cursor: pointer;
+            transition: 0.2s; box-shadow: 0 4px 6px rgba(79, 70, 229, 0.3);
+        }
+        .btn-add:active { transform: scale(0.98); }
+
+        /* COFRINHO */
+        .progress-container { background: #e2e8f0; height: 12px; border-radius: 6px; margin: 15px 0; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--success); width: 0%; transition: 1s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        /* HISTÓRICO */
+        .history-list { max-height: 300px; overflow-y: auto; padding-right: 5px; }
+        .history-item { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 12px; background: #f8fafc; border-radius: 15px; margin-bottom: 8px;
+        }
+
+        /* APOIO */
+        .support-card { background: #eff6ff; border: 2px dashed var(--primary-light); text-align: center; }
+        .btn-support {
+            display: inline-flex; align-items: center; gap: 8px; background: #009ee3;
+            color: white; padding: 12px 24px; border-radius: 14px; text-decoration: none;
+            font-weight: 800; margin-top: 10px; transition: 0.3s;
+        }
+
+        /* GRÁFICO */
+        .chart-box { height: 220px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="logo-box"><i data-lucide="layout-dashboard"></i> AURA FINANCE</div>
+        <div id="date-label" style="font-size: 0.8rem; font-weight: 600; color: var(--text-light)"></div>
+    </header>
+
+    <div class="balance-grid">
+        <div class="card main-balance">
+            <span style="font-size: 0.9rem; opacity: 0.9;">Saldo Atual</span>
+            <h1 id="txt-balance" style="font-size: 2.5rem; margin: 5px 0;">R$ 0,00</h1>
+            <div style="display: flex; gap: 20px; font-weight: 600; font-size: 0.9rem;">
+                <span style="background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 8px;">↑ <span id="txt-in">R$ 0</span></span>
+                <span style="background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 8px;">↓ <span id="txt-out">R$ 0</span></span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 15px;">Nova Transação</h3>
+            <div class="form-row">
+                <input type="text" id="inp-desc" placeholder="Ex: Salário, Aluguel">
+                <input type="number" id="inp-val" placeholder="R$ 0,00">
+            </div>
+            <div class="form-row">
+                <select id="inp-cat">
+                    <option>🍕 Alimentação</option>
+                    <option>💰 Salário</option>
+                    <option>🏠 Moradia</option>
+                    <option>🚗 Transporte</option>
+                    <option>🎬 Lazer</option>
+                    <option>💡 Contas</option>
+                    <option>🛡️ Saúde</option>
+                </select>
+                <select id="inp-type">
+                    <option value="in">Entrada (+)</option>
+                    <option value="out" selected>Saída (-)</option>
+                </select>
+            </div>
+            <button class="btn-add" onclick="addTx()">Salvar Registro</button>
+        </div>
+
+        <div class="card">
+            <h3>Meu Cofrinho 🎯</h3>
+            <p style="color: var(--text-light); font-size: 0.8rem; margin: 5px 0;">Meta: Reserva (R$ 5.000)</p>
+            <div style="font-size: 1.8rem; font-weight: 800;" id="txt-saved">R$ 0,00</div>
+            <div class="progress-container"><div class="progress-bar" id="meta-bar"></div></div>
+            <button onclick="saveMoney()" style="width:100%; padding:10px; background:#f1f5f9; border:none; border-radius:10px; color:var(--primary); font-weight:700; cursor:pointer">Poupar + R$ 100</button>
+        </div>
+
+        <div class="card chart-box">
+            <h3>Resumo de Fluxo</h3>
+            <canvas id="mainChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card support-card">
+        <h3 style="color: var(--primary);">Apoie o Aura Finance ☕</h3>
+        <p style="font-size: 0.85rem; font-weight: 600;">Se este app te ajuda, contribua com o desenvolvimento!</p>
+        <a href="https://mpago.la/1oXmoLC" target="_blank" class="btn-support"><i data-lucide="heart"></i> APOIAR PROJETO</a>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-bottom: 15px;">Histórico de Transações</h3>
+        <div class="history-list" id="hist-list">
+            </div>
+    </div>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('aura_premium_db')) || { txs: [], saved: 0 };
+    let chart;
+
+    function initChart() {
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        chart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Ganhos', 'Gastos'],
+                datasets: [{
+                    data: [0, 0],
+                    backgroundColor: ['#10b981', '#ef4444'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+
+    function render() {
+        const list = document.getElementById('hist-list');
+        list.innerHTML = '';
+        let tin = 0, tout = 0;
+
+        db.txs.slice().reverse().forEach(t => {
+            if(t.type === 'in') tin += t.val; else tout += t.val;
+            list.innerHTML += `
+                <div class="history-item">
+                    <div>
+                        <div style="font-weight: 700;">${t.desc}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-light)">${t.cat}</div>
+                    </div>
+                    <div style="font-weight: 800; color: ${t.type==='in'?'var(--success)':'var(--danger)'}">
+                        ${t.type==='in'?'+':'-'} R$ ${t.val.toFixed(2)}
+                    </div>
+                </div>`;
+        });
+
+        const bal = tin - tout;
+        document.getElementById('txt-balance').innerText = `R$ ${bal.toLocaleString('pt-br', {minimumFractionDigits: 2})}`;
+        document.getElementById('txt-in').innerText = `R$ ${tin.toLocaleString('pt-br')}`;
+        document.getElementById('txt-out').innerText = `R$ ${tout.toLocaleString('pt-br')}`;
+        document.getElementById('txt-saved').innerText = `R$ ${db.saved.toLocaleString('pt-br')}`;
+        
+        const prog = (db.saved / 5000) * 100;
+        document.getElementById('meta-bar').style.width = Math.min(prog, 100) + '%';
+
+        if(chart) {
+            chart.data.datasets[0].data = [tin, tout];
+            chart.update();
+        }
+
+        localStorage.setItem('aura_premium_db', JSON.stringify(db));
+        lucide.createIcons();
+    }
+
+    function addTx() {
+        const d = document.getElementById('inp-desc').value;
+        const v = parseFloat(document.getElementById('inp-val').value);
+        if(!d || isNaN(v)) return;
+
+        db.txs.push({
+            desc: d, val: v,
+            cat: document.getElementById('inp-cat').value,
+            type: document.getElementById('inp-type').value
+        });
+
+        document.getElementById('inp-desc').value = '';
+        document.getElementById('inp-val').value = '';
+        render();
+    }
+
+    function saveMoney() { db.saved += 100; render(); }
+
+    window.onload = () => {
+        document.getElementById('date-label').innerText = new Date().toLocaleDateString('pt-br', { weekday:'long', day:'numeric', month:'short' });
+        initChart();
+        render();
+    };
+</script>
+
+</body>
+</html>
